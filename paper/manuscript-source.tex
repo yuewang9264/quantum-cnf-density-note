@@ -1,0 +1,868 @@
+﻿\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\poly}{\mathrm{poly}}
+\newcommand{\QSETH}{\ensuremath{\mathrm{QSETH}}}
+\newcommand{\CNFSAT}{\ensuremath{\mathrm{CNF}\text{-}\mathrm{SAT}}}
+\newcommand{\D}{\Delta}
+\newcommand{\eps}{\varepsilon}
+\DeclareMathOperator{\sol}{sol}
+
+\title{\bf An Explicit Re-Derivation of the Density-Dependent\\[2pt]
+Quantum Bound for \CNFSAT{}, with a Note on \QSETH{} at Bounded Density}
+\author{Yue Wang\thanks{The asymptotic result re-derived here is due to
+Dantsin, Kreinovich and Wolpert (2005, 2006); our contribution is an alternative, fully explicit proof
+together with a corrected discussion of its consequences. This is an expository note: it claims no new asymptotic theorem.}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\citet{DKW05,DKW06} showed that \CNFSAT{} on $n$ variables and
+$m$ clauses can be solved by a bounded-error quantum algorithm in time
+$2^{(n/2)(1-1/\Theta(\log(m/n)))}$, by applying Grover's technique to the clause-shortening algorithm \citep{DW05}. In this note we give a
+self-contained alternative proof of a weaker, fully explicit version of this bound:
+$T\le\poly(L)\cdot2^{n(1/2-1/(64\log_2(m/n+2)))}$, where $L$ is the input length. Our proof
+composes the Calabro--Impagliazzo--Paturi width reduction \citep{CIP06} with Sch\"oning's
+algorithm \citep{Schoening99} via amplitude amplification \citep{Grover96,BBHT98}, and we spell out
+the complete error, uniformity, implementation and input-encoding accounting, and we prove a
+lemma converting our explicit bound into the exact \QSETH{} format. \emph{We do not claim the asymptotic
+bound as new}: it is a re-derivation of the 2005 result, with weaker constants. We then record two
+consequences in the language of the basic Quantum Strong Exponential-Time Hypothesis (\QSETH) of
+Buhrman, Patro and Speelman \citep{BPS21}, and of Aaronson et al. \citep{ACL20}. First, the fixed-density restriction
+$\QSETH_\D$ is false for every $\D$; the logically correct formulation is that $\QSETH_\D$ implies
+\QSETH{}, whereas \QSETH{} does not imply $\QSETH_\D$, so no fixed-density hardness can establish
+\QSETH. Second, we give a barrier for the width-reduction route under an explicit hypothesis on the
+$k$-SAT solver's exponent, and we explain why the barrier does not extend to arbitrary quantum
+$k$-SAT solvers (thereby correcting an overstatement in an earlier version of this work).
+All proofs are self-contained; the technical content is the complete accounting of the randomised
+sampling, error accumulation, uniformity, and input encoding, together with a precise comparison
+with the prior work.
+\end{abstract}
+
+\vspace{0.4em}
+\noindent\textbf{Keywords:} CNF-SAT; quantum algorithms; exponential-time algorithms; QSETH; width reduction; clause shortening.
+
+\tableofcontents
+
+\section{Introduction}
+
+\paragraph{The problem.}
+Given an explicit CNF formula $F$ with $n$ variables and $m$ clauses, decide whether it has a
+satisfying assignment; $L$ denotes the bit length of a standard binary encoding.
+Grover's algorithm \citep{Grover96} decides \CNFSAT{} in $2^{n/2}\poly(L)$ time.
+The Strong Exponential-Time Hypothesis (SETH) \citep{IP01,IPZ01,Williams05} says that, classically,
+no $2^{(1-\delta)n}\poly(m)$ algorithm exists for unbounded clause width.
+Its quantum analogue, the basic \QSETH{} \citep{BPS21,ACL20}, says that no bounded-error quantum
+algorithm decides \CNFSAT{} in time $O(2^{\frac n2(1-\delta)}m^{O(1)})$ for any $\delta>0$.
+
+\paragraph{What is known.}
+For fixed $k$, Sch\"oning's random-walk algorithm \citep{Schoening99} combined with amplitude
+amplification \citep{Grover96,BBHT98} decides $k$-CNF in time $(2-2/k)^{N/2}\poly(N,M)$; this
+observation is due to Ambainis and is developed by Dantsin, Kreinovich and Wolpert
+\citep{Ambainis04,DKW05}. For unbounded width, Schuler \citep{Schuler05} and
+Calabro, Impagliazzo and Paturi \citep{CIP06} gave a width reduction: if $k$-SAT has an algorithm
+with exponent $s$, then every \CNFSAT{} formula with $n$ variables, $m$ clauses and any
+$M\ge\max\{m,\lceil n/k\rceil\}$ is decidable in $\poly(n,M,k)2^{sn+4M/2^{sk}}$ time.
+
+\paragraph{The prior result on the quantum side.}
+The combination of the two ingredients in the quantum setting is \emph{not new}. In
+\citet{DKW05,DKW06}, the classical clause-shortening algorithm of Dantsin and Wolpert \citep{DW05}
+is viewed as exponentially many runs of a polynomial-time randomised procedure, and Grover's
+technique is applied to obtain a quantum algorithm with time $T_Q\sim\sqrt T$, where
+$T=2^{n(1-1/\Theta(\log(m/n)))}$ is the classical running time. This yields the
+density-dependent quantum bound $2^{(n/2)(1-1/\Theta(\log(m/n)))}$ for general \CNFSAT{}; it is
+stated in Section~\ref{sec:prior} and compared with the present bound in Section~\ref{sec:consequences}.
+Thus the asymptotic statement of our Theorem~\ref{thm:main} is due to \citet{DKW05,DKW06},
+with a larger saving constant than ours.
+
+\paragraph{What this note does.}
+We give a self-contained alternative proof of a weaker explicit bound (Theorem~\ref{thm:main}),
+with three features that we found missing from the short presentations of the prior work:
+(i) a complete accounting of the polynomial overhead in the $k$-SAT solver and of the reduction
+tree (including the dependence on $k$, which matters because $k$ is chosen as a function of the
+density); (ii) a rigorous treatment of the input encoding (declared variables, unused variables,
+and the fact that $n$ may be exponentially larger than $L$), including a quantitative absorption of
+the polynomial overhead in the \emph{small} exponential margin available in the statement of the
+bound (Remark~\ref{rem:encoding}); (iii) attention to the one-sided error model at the level of
+leaves; (iv) a formal conversion lemma showing that our explicit bound refutes the fixed-density
+formulation $\QSETH_\D$ of the basic \QSETH{} in its own definitional format (Lemma~\ref{lem:conversion});
+(v) a fully rigorous treatment of the finite-precision random sampling (pointwise domination,
+product bounds for the adaptive walk, fixed-length seeds), of the leaf count and error budget of the
+reduction tree, and of the online classical control cost of the algorithm.
+We then draw two consequences in the \QSETH{} language, and we correct two claims of an earlier
+version of this note (an incorrect implication between \QSETH{} and its fixed-density version, and
+an over-general barrier statement).
+
+\paragraph{What this note does not do.}
+We do not claim a new asymptotic result, we do not improve the constants of \citet{DKW05,DKW06}
+(ours are worse), we do not prove or refute \QSETH, and we do not prove any lower bound.
+The interest of the note is expository: an independent, fully explicit derivation and a corrected
+discussion of the consequences.
+
+\section{Related work}\label{sec:related}
+
+\paragraph{SETH and fine-grained complexity.}
+SETH was introduced and developed in \citep{IP01,IPZ01}; the sparsification lemma
+\citep{IPZ01} and Williams' algorithmic method \citep{Williams05} are the standard tools.
+Classical algorithms for $k$-SAT run in time $2^{N(1-\pi^2/(6k)+o(1/k))}$ \citep{PPSZ05}; for
+unbounded-width \CNFSAT{}, Schuler \citep{Schuler05} and Dantsin--Wolpert \citep{DW05,DW05b}
+gave running times of the form $2^{n(1-1/\alpha)}$ with $\alpha=\ln(m/n)+O(\ln\ln m)$, improving
+earlier bounds of the form $2^{n(1-1/\log(2m))}$. The width-density duality of
+Calabro, Impagliazzo and Paturi \citep{CIP06} gives the quantitative relation
+$d_\D\le s_k+4\D/2^{s_kk}$ used in our composition lemma.
+
+\paragraph{Quantum $k$-SAT.}
+Sch\"oning's algorithm \citep{Schoening99} is a random walk on assignments with expected time
+$(2-2/k)^N$; amplitude amplification \citep{Grover96,BBHT98} turns it into a bounded-error
+quantum algorithm in $(2-2/k)^{N/2}\poly$ time, as observed by Ambainis \citep{Ambainis04} and
+developed in \citep{DKW05}. Montanaro's quantum backtracking \citep{Montanaro18} gives an
+alternative route to related bounds.
+
+\paragraph{Quantum SETH and the prior density-dependent bound.}\label{sec:prior}
+The basic \QSETH{} was formulated in \citep{BPS21} and, independently, in \citep{ACL20};
+\citep{BPS21} emphasises (footnote 11) that the conjecture concerns unbounded-width \CNFSAT{}
+rather than any fixed $k$. The density-dependent quantum bound for general \CNFSAT{} was obtained
+earlier by Dantsin, Kreinovich and Wolpert in the short note \citep{DKW05} (SIGACT News, 2005) and
+restated, together with applications to $k$-CSP and interval constraint satisfaction, in
+\citep{DKW06} (SAC, 2006). In the published numbering of \citep{DKW06} the relevant section is
+Section~7 (Section~6 in the authors' updated technical report); its content is identical to the
+corresponding section of \citep{DKW05}. The statement there is that the classical algorithm of
+\citep{DW05} consists of exponentially many runs of a polynomial-time procedure, so Grover's
+technique yields a quantum algorithm with $T_Q\sim\sqrt T$, where $T=2^{n(1-1/\alpha)}$ and
+$\alpha=\ln(m/n)+O(\ln\ln m)$. As printed, the formulas in \citep[Section~7]{DKW06} contain two
+typographical problems (a superfluous minus sign in the exponent of $T_Q$, and the $O(\ln\ln m)$
+term placed outside the denominator); the self-consistent reading, which we adopt for the
+comparison, is $T_Q=2^{(n/2)(1-1/\Theta(\log(m/n)))}$. Even under the weakest self-consistent
+reading, the asymptotic form coincides with our Theorem~\ref{thm:main}, and the constant of
+\citep{DKW05,DKW06} is larger (Section~\ref{sec:consequences}).
+The prior work also contains a "Grover-based" barrier (at most quadratic speed-up, with a
+dequantisation $T=O(T_Q^2)$ and a lower bound $T_Q=\Omega(\sqrt T)$); this is related to, but
+different from, Proposition~\ref{prop:barrier} below.
+Finally, \citet{CCKPS23,CCKPS25} develop the \QSETH{} framework further and derive conditional quantum
+lower bounds for several problems; their results are compatible with (and do not contradict) the
+upper bound of Theorem~\ref{thm:main}.
+
+\section{Preliminaries and notation}\label{sec:prelim}
+
+\paragraph{Formulas, parameters, encoding.}
+A CNF formula is a conjunction of clauses; clauses are disjunctions of literals.
+We write $n$ for the number of declared variables and $m$ for the number of clauses \emph{in the
+input encoding} (duplicates and tautologies included). The algorithm first normalizes the formula in
+$O(L)$ time by deleting duplicate clauses and tautologies; this does not change satisfiability and
+yields a formula with $m_{\mathrm{norm}}\le m$ clauses. All complexity bounds below are stated with
+the input parameter $m$ (using $m_{\mathrm{norm}}\le m$), and the density condition is
+$m\le\D n$. Variables that are declared but do not occur may be deleted; this only decreases $n$
+and does not change satisfiability. We use the standard binary encoding in which $n$ and $m$ are
+written in binary and the literals of each clause are listed; then $L\ge\log n+\log m$,
+$m\le L$, and $n\le2^{L}$. We do \emph{not} assume $n=O(L)$.
+Set $\D:=\max\{2,m/n\}$ and $x:=\log_2(\D+2)\ge2$.
+
+\paragraph{Quantum model.}
+Algorithms are uniform quantum circuit families over a finite universal gate set, run on the
+binary encoding of the input; time is the worst-case gate count including classical control and
+input reading. Error is one-sided at the level of the overall output: the algorithm outputs SAT
+only after explicitly verifying a satisfying assignment of the input formula.
+
+\begin{fact}[Sch\"oning \citep{Schoening99}; see also \citep{DKW05}]\label{fact:schoening}
+For every integer $k\ge2$ there is a randomised algorithm which, given a satisfiable $k$-CNF
+with $N$ variables and $M$ clauses, runs in time $T_{\mathrm{trial}}=O(N\,M\,k\,\log k)$ per
+trial (a trial consists of $\Theta(N)$ steps; each step scans the clauses to find a falsified one,
+samples a literal uniformly from it, and flips the corresponding variable) and succeeds with
+probability
+\[
+  p\;\ge\;\frac{1}{\poly(N)\cdot(2-2/k)^{N}},
+\]
+for a polynomial $\poly$ of an absolute degree; on unsatisfiable formulas it never outputs an
+assignment.
+\end{fact}
+
+\begin{fact}[Amplitude amplification \citep{Grover96,BBHT98}]\label{fact:amp}
+Let $A$ be a randomised algorithm with running time $t$ and success probability $p$ on every input
+of a promised class. Then there is a bounded-error one-sided quantum algorithm that succeeds on the
+same class in time $O(\sqrt{1/p}\cdot t\cdot\poly)$. The value of $p$ need not be known in advance:
+a fixed-budget search (in the spirit of \citealp{BBHT98}) with $O(\sqrt{1/p})$ iterations suffices,
+at the cost of a logarithmic number of repetitions.
+\end{fact}
+
+Combining Facts~\ref{fact:schoening} and~\ref{fact:amp} yields the quantum $k$-SAT bound used below.
+
+\begin{corollary}[Quantum $k$-SAT, explicit form]\label{cor:qksat}
+For every integer $k\ge3$, $k$-SAT on $N$ variables and $M$ clauses is decidable by a bounded-error
+one-sided quantum algorithm in time
+\[
+  T_k(N,M)\;\le\;\poly(N,M,k)\cdot2^{\,s_kN},\qquad s_k:=\tfrac12\log_2(2-2/k),
+\]
+where the polynomial has an absolute degree, and its dependence on $k$ is polynomial (of absolute
+degree) only through the per-trial cost $T_{\mathrm{trial}}$ and the factor $\sqrt{1/p}$.
+\end{corollary}
+
+\begin{fact}[Width reduction \citep{Schuler05,CIP06}]\label{fact:reduction}
+Let $k\ge3$ and let $s\in(0,1)$. Suppose $k$-SAT on $N$ variables and $M$ clauses has a
+bounded-error quantum algorithm with time $\poly(N,M,k)\cdot2^{sN}$. Then for every CNF $F$ with
+$n$ variables and $m$ clauses, and every integer $M\ge\max\{m,\lceil n/k\rceil\}$, $F$ is decidable
+by a bounded-error one-sided quantum algorithm in time $\poly(n,M,k)\cdot2^{sn+4M/2^{sk}}$.
+\end{fact}
+
+\begin{remark}[Absorbing the polynomial overhead; $k$ versus $L$]\label{rem:polyk}
+In the application we choose $k=O(\log\D)=O(\log m)=O(\log L)$ (see the proof of
+Theorem~\ref{thm:main}); hence $k\le4L_0+22$ with $L_0=O(\log L)$. Fact~\ref{fact:schoening}
+gives per-trial cost $O(NMk\log k)$, and Fact~\ref{fact:amp} multiplies it by $O(\sqrt{N})$
+(from $\sqrt{1/p}$) and by a logarithmic repetition factor. Thus the total overhead is
+$\poly(N,M,k)$ with an absolute degree, and with $k=O(\log L)$ it is contained in
+$\poly(L)$ for all $L$ large enough. The argument also uses that the constant in Sch\"oning's bound is absolute (or at most
+$2^{O(k)}$, which is absorbed as well because $2^{O(k)}=2^{O(\log L)}=\poly(L)$);
+this is the standard form of the theorem. We stress that the absorption uses the explicit form of the
+$k$-dependence in Fact~\ref{fact:schoening}; it is not an appeal to the slogan
+``$k=O(\log L)$, so any polynomial in $k$ is absorbed''.
+\end{remark}
+
+\section{Main results}\label{sec:main}
+
+\begin{theorem}[Theorem B, re-derived; weaker explicit form]\label{thm:main}
+There is an absolute constant $c=1/64$ such that every explicit CNF formula $F$ with $n$ declared
+variables, $m$ clauses and bit length $L$ is decidable by a bounded-error one-sided quantum
+algorithm in time
+\[
+  T(F)\;\le\;\poly(L)\cdot2^{\,n\left(\frac12-\frac{1}{64\log_2(m/n+2)}\right)}.
+\]
+\end{theorem}
+
+\begin{remark}[Status of Theorem~\ref{thm:main}]\label{rem:status}
+The asymptotic statement is not new: \citet{DKW05,DKW06} obtain
+$2^{(n/2)(1-1/\Theta(\log(m/n)))}$ for general \CNFSAT{}, with a larger saving constant.
+Theorem~\ref{thm:main} is a weaker explicit version obtained by a different (reduction-based)
+route; its interest here is the complete accounting, not the asymptotics.
+\end{remark}
+
+\begin{corollary}[Bounded density]\label{cor:bounded}
+For every $\D\ge2$ and every $\eps\in(0,\eps_\D]$ with $\eps_\D=1/(64\log_2(\D+2))>0$, every
+CNF with $m\le\D n$ clauses is decidable by a bounded-error one-sided quantum algorithm in time
+$\poly(L)\cdot2^{(1/2-\eps)n}$. In particular, for every fixed density bound $\D$ the class
+$\mathcal{C}_\D$ admits a fixed exponent saving $\eps_\D>0$, uniformly over all clause counts
+$m\le\D n$.
+\end{corollary}
+
+\begin{corollary}[Density-dependent improvement over Grover]\label{cor:grover}
+For $m=\poly(n)$ we have $x=\log_2(m/n+2)=O(\log n)$, hence $\eps=\Omega(1/\log n)$ and
+$T\le2^{n/2-\Omega(n/\log n)}\poly(L)$, which is $2^{\Omega(n/\log n)}$ times smaller than Grover's
+$2^{n/2}\poly(L)$. If moreover $m/n=n^{\Theta(1)}$, then $x=\Theta(\log n)$, $\eps=\Theta(1/\log n)$
+and the improvement is $2^{\Theta(n/\log n)}$; if $m=\Theta(n)$ (linear density), then
+$x=\Theta(1)$, $\eps=\Omega(1)$ and the improvement is $2^{\Theta(n)}$. We do not claim a uniform
+$2^{\Theta(n/\log n)}$ improvement for all $m=\poly(n)$.
+\end{corollary}
+
+The proofs are in Section~\ref{sec:proof}. In Section~\ref{sec:consequences} we discuss the
+\QSETH{} consequences (with the correct logical analysis), compare quantitatively with
+\citep{DKW05,DKW06}, and state the restricted barrier.
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:proof}
+
+\subsection{The width-reduction algorithm and its accounting}
+
+For completeness we spell out the reduction, which is the one of \citet[Section~3.2]{CIP06}
+(and \citet{Schuler05}).
+
+\begin{verbatim}
+Algorithm 1: ReduceWidth_k(F)
+ 1: if F has no clause of width > k: output F        (a leaf)
+ 2: else choose a clause C = {l_1,...,l_{k'}} with k' > k
+ 3:      C' := {l_1,...,l_k}
+ 4:      F_1 := F - {C} + {C'}          (left branch: guess C' true)
+ 5:      F_0 := F with l_1,...,l_k set false and simplified
+ 6:      ReduceWidth_k(F_1); ReduceWidth_k(F_0)
+\end{verbatim}
+
+\begin{lemma}[Composition]\label{lem:composition}
+Let $k\ge3$ and $s\in(0,1)$. Suppose that $k$-SAT on $N$ variables and $M$ clauses has a
+bounded-error one-sided quantum algorithm with time $\poly(N,M,k)\cdot2^{sN}$. Then for every CNF
+$F$ with $n$ variables and $m$ clauses, and every integer $M\ge\max\{m,\lceil n/k\rceil\}$, there is
+a bounded-error one-sided quantum algorithm deciding $F$ in time
+$\poly(n,M,k)\cdot2^{sn+4M/2^{sk}}$.
+\end{lemma}
+
+\begin{proof}
+The following is Lemma~5 of \citet{CIP06}, with the leaf solver replaced by a quantum one;
+we reproduce the argument to make the accounting self-contained.
+Let $F$ be the input and let $T$ be the recursion tree of Algorithm~1.
+\emph{Correctness and structure.} Every model of $F_1$ or $F_0$ is a model of $F$; conversely,
+if $C'$ is true then $C$ is satisfied and $F_1$ is equivalent to $F$ on that region, while if
+$C'$ is false then $F$ reduces to $F_0$. Hence $\sol(F)=\sol(F_1)\cup\sol(F_0)$. A right branch
+fixes $k$ variables that are active in the current formula (a variable already fixed in an earlier
+branch no longer occurs in the current formula), so along a path there are
+$r\le\lfloor n/k\rfloor\le\lceil n/k\rceil$ right branches; a left branch replaces a long clause by
+a width-$k$ clause and decreases the number of long clauses by one, so there are at most $m$ left
+branches. Every leaf has at most $n-kr$ variables, at most $m$ clauses, and width at most $k$.
+
+\emph{Path counting.} Consider the class of paths with exactly $r$ right branches; the number
+$\ell$ of left branches may vary over $0\le\ell\le m$. For a fixed $\ell$, a path is a word of length
+$\ell+r$ over $\{0,1\}$ with $r$ occurrences of $1$ (say), so the number of such words is
+$\binom{\ell+r}{r}$. Summing over all $\ell\in[0,m]$ and using the hockey-stick identity,
+\[
+  \sum_{\ell=0}^{m}\binom{\ell+r}{r}\;=\;\binom{m+r+1}{r+1}
+  \;\le\;(m+1)\binom{m+r}{r},
+\]
+because $\binom{m+r+1}{r+1}=\binom{m+r}{r}+\binom{m+r}{r+1}$ and
+$\binom{m+r}{r+1}\le m\binom{m+r}{r}$ (indeed the ratio is $m/(r+1)\le m$). Since
+$\binom{m+r}{r}$ is nondecreasing in $r$ and $r\le\lceil n/k\rceil$, the last expression is at most
+$(m+1)\binom{m+\lceil n/k\rceil}{r}\le(m+1)\binom{M+\lceil n/k\rceil}{r}$ when $M\ge m$.
+Thus the total number of paths with $r$ right branches is at most
+$(m+1)\binom{M+\lceil n/k\rceil}{r}$; the factor $(m+1)$ is polynomial and will be absorbed in
+$\poly(n,M,k)$. (This is an upper bound on the number of paths, not the exact number.)
+
+\emph{Time.} Solving the leaves separately, the total time is at most a polynomial times
+\[
+\begin{aligned}
+  \Sigma&=(m+1)\sum_{r=0}^{\lfloor n/k\rfloor}\binom{M+\lceil n/k\rceil}{r}\,2^{s(n-kr)}\\
+  &\le\;(m+1)\,2^{sn}\Bigl(1+2^{-sk}\Bigr)^{M+\lceil n/k\rceil}
+  \;\le\;(m+1)\,2^{\,sn+4M/2^{sk}},
+\end{aligned}
+\]
+where the last step uses $\ln(1+t)\le t$, $2^{-sk}\le1$, and
+$M\ge\lceil n/k\rceil\Rightarrow(M+\lceil n/k\rceil)/\ln2\le2M/\ln2\le4M$.
+The number of nodes is at most twice the number of leaves; the number of leaves is at most
+$(m+1)\sum_r\binom{M+\lceil n/k\rceil}{r}\le\Sigma$ (all factors $2^{s(n-kr)}$ are at least $1$);
+each node is constructed in $\poly(n,m)$ time and the leaf solver is called only on formulas with at
+most $m\le M$ clauses, so the polynomial overhead is $\poly(n,M,k)$ (the extra factor $m+1$ is part
+of it); hence the total cost is as claimed.
+
+\emph{Leaf count.} The reduction tree is deterministic (Algorithm~1 always selects, say, the first
+long clause), so leaves are in bijection with root-to-leaf paths. Put $q:=\lceil n/k\rceil\le M$.
+Every path with $\ell\le m$ left branches and $r\le q$ right branches is a word of length $\ell+r$
+with $r$ right steps, and different paths give different words; hence the number of leaves is at most
+the number of all such words,
+\[
+  N_\ell\;\le\;\sum_{r=0}^{q}\sum_{\ell=0}^{m}\binom{\ell+r}{r}
+  \;=\;\sum_{r=0}^{q}\binom{m+r+1}{r+1}
+  \;=\;\binom{m+q+2}{q+1}-1
+  \;\le\;2^{m+q+2}
+  \;\le\;2^{2M+2}=:B,
+\]
+where we used the hockey-stick identity twice (and $m,q\le M$). The bound $B$ is computable from
+$(n,m)$ alone and does not require generating the tree.
+
+\emph{Error.} Solve each leaf with error $\delta/B$, $\delta=1/10$; since $B=2^{2M+2}$, this needs
+$O(\log(B/\delta))=O(M)$ repetitions of the leaf solver, absorbed in the polynomial factor. The union
+bound over the $\le B$ leaves gives total error at most $\delta$. If a satisfiable leaf is erroneously
+reported unsatisfiable, the effect is a false negative (a missed model); the algorithm never outputs
+SAT without a verified model, so the overall error remains one-sided. \end{proof}
+
+\begin{verbatim}
+Algorithm 2: Overall solver for input F
+ 1: if n = 0 or m = 0: decide directly; return
+ 2: Delta := max{2, m/n}
+ 3: L0 := ceil(log2(Delta+2)); A := ceil(log2(L0+1))
+ 4: k := 2*L0 + 20 + 2A
+ 5: M := max(m, ceil(n/k)); B := 2^(2M+2)
+ 6: traverse ReduceWidth_k(F) recursively
+ 7: for each leaf G: run the solver on G with error
+       delta/B per leaf
+ 8: output SAT if a leaf yields a verified model of F
+ 9: else output UNSAT
+\end{verbatim}
+
+\subsection{Quantum implementation and uniformity}\label{sec:implementation}
+
+We give the details that make the algorithmic statements literal. Four quantities are distinguished:
+the seed length $r$ (random bits consumed by one trial), the trial time $T_{\mathrm{trial}}$, the
+size of the reversible circuit implementing the trial, and the number of amplitude-amplification
+queries.
+
+\paragraph{Sampling primitive with pointwise domination.}
+For $c\ge1$ put $\ell_c:=\lceil\log_2c\rceil$. The sampler for $[c]$ reads $\ell_c$ bits per
+attempt, accepts the value if it is $<c$, and makes at most $R:=\lceil3\log_2(NMk)\rceil+3$
+attempts; if all attempts fail it outputs the fixed index $0$. (For $c=1$ we have $\ell_c=0$ and no
+randomness is needed.) Let $U$ be uniform on $[c]$ and let $q_c\le2^{-R}$ be the failure probability
+of the whole budget. Conditioned on acceptance in any given attempt, the accepted value is exactly
+uniform, because the $\ell_c$ bits are uniform and the accepted values $0,\dots,c-1$ are equally
+likely. Hence the output distribution is
+\[
+  \nu_c\;=\;(1-q_c)\,U\;+\;q_c\,\delta_0,
+\]
+and therefore, pointwise,
+\[
+  \nu_c(j)\;\ge\;(1-q_c)\,U(j)\qquad\text{for every }j\in[c]. \tag{D}
+\]
+
+\paragraph{Sampling a violated clause and a literal.}
+Given a non-satisfying assignment, the algorithm first scans the clauses and counts the number $c$ of
+violated clauses ($O(Mk)$ time). If $c=0$ the assignment is satisfying and the trial stops. Otherwise
+it samples $j\in[c]$ with the primitive, then scans again to locate the $j$-th violated clause
+($O(Mk)$ time), and finally samples a literal index uniformly in $[w]$, $w\le k$, with the primitive
+again. Thus each step uses exactly two sampler calls, and the only randomness comes from those calls;
+the counting and locating scans are deterministic. A formula containing an empty clause is detected
+before the trial starts (the leaf solver returns UNSAT in $O(M)$ time), and for $c=1$ or $w=1$ the
+corresponding sampler uses no random bits.
+
+\paragraph{The trial and its seed.}
+A trial starts with an initial uniform assignment ($N$ bits) and then performs $T_0=\lceil3N\rceil$
+steps. We fix the seed length so that each trial makes exactly $6N$ sampler calls: once the walk
+finds a model it stops, but the remaining bits of the fixed-length seed are merely read and ignored
+(so the seed length is input-independent and the map below is deterministic). To make the seed
+length data-independent even though the number $c$ of violated clauses varies, each sampler call is
+allocated a fixed block of $R\ell_M$ bits (for the clause sampler) or $R\ell_k$ bits (for the
+literal sampler), with $\ell_M=\lceil\log_2M\rceil$, $\ell_k=\lceil\log_2k\rceil$; within the
+block, the attempts use the first $\ell_c$ (resp. $\ell_w$) bits of each allocated sub-block and the
+unused bits are ignored. Hence
+\[
+  r\;=\;N+6N\cdot R\cdot(\ell_M+\ell_k)\;=\;O\bigl(N\log^2(NMk)\bigr)
+\]
+bits suffice; this is a polynomial of absolute degree (at most $7$ by
+$\log_2^2(NMk)\le(NMk)^2$, at most $3$ by $\log_2(NMk)\le N+M+k$). A fixed-length seed is parsed
+from left to right by a deterministic procedure, so the trial defines a deterministic function
+$A_F(s)$ of the input $F$ and the seed $s\in\{0,1\}^r$, with trial time
+$T_{\mathrm{trial}}=O(NMk+N\log^2(NMk))=\poly(N,M,k)$ (the scans dominate; reading the seed is
+covered by the same polynomial).
+
+\paragraph{Domination lemma and the success probability.}
+Let $q:=\max\{q_c,q_w\}\le2^{-R}$ over all sampler calls. For a fixed sample sequence
+$\sigma=(\sigma_1,\dots,\sigma_{6N})$, using (D) for every call,
+\[
+  \Pr{}_{\mathrm{pert}}[\sigma]\;=\;\prod_{t=1}^{6N}\nu_t(\sigma_t)
+  \;\ge\;\prod_{t=1}^{6N}(1-q)\,U_t(\sigma_t)
+  \;=\;(1-q)^{6N}\,\Pr{}_{\mathrm{ideal}}[\sigma].
+\]
+Since the success event $E$ is a union of sample sequences, summing the pointwise inequality over
+$\sigma\in E$ gives the event-level bound
+\[
+  p'\;=\;\Pr{}_{\mathrm{pert}}[E]\;\ge\;(1-q)^{6N}\,\Pr{}_{\mathrm{ideal}}[E]
+  \;=\;(1-q)^{6N}\,p.
+\]
+(Pointwise domination, not a total-variation estimate, is what makes the product and the union
+argument valid.) With the above $R$ we have $q\le(NMk)^{-3}$, hence by Bernoulli's inequality
+$ (1-q)^{6N}\ge1-6Nq\ge1-6N(NMk)^{-3}=1-6/(N^2M^3k^3)\ge1/2$ for $N\ge1$, $M\ge1$, $k\ge3$.
+Therefore
+\[
+  p'\;\ge\;\frac12\,p\;\ge\;\frac{1}{2\poly(N)\,(2-2/k)^N}
+\]
+by Sch\"oning's theorem (Fact~\ref{fact:schoening}). The sampling precision thus costs only a
+constant factor in the success probability, and the exponent $s_k$ is unaffected.
+
+\paragraph{Reversible implementation and oracle.}
+The map $s\mapsto A_F(s)$ is deterministic, so it can be implemented reversibly by Bennett's
+compute--copy--uncompute construction \citep{Bennett73}; we use only the polynomial bound: a
+$T$-step deterministic computation can be simulated by a reversible circuit with $\poly(T)$ gates
+and $\poly(T)$ workspace, and we make no claim about constant factors. The input formula is kept in
+a read-only register; the seed occupies $r$ qubits; the trial is computed forward into a work
+register, the candidate assignment is copied out, and the work register is uncomputed (this cleans
+the ancillae and yields the inverse oracle by reversing the gates). Satisfiability of a candidate is
+checked reversibly in $O(L)$ gates. The phase oracle uses the standard trick of computing a flag bit
+into an ancilla initially in $|{-}\rangle$; the flag is uncomputed afterwards.
+
+\paragraph{Amplitude amplification.}
+By Fact~\ref{fact:amp} with success probability $p'$, the cost is $O(\sqrt{1/p'})$ applications of
+the oracle, each of cost $\poly(T_{\mathrm{trial}},N,M,k)$ gates, hence
+\[
+  O\bigl(\sqrt{1/p'}\cdot\poly(T_{\mathrm{trial}},N,M,k)\bigr)
+  \;=\;\poly(N,M,k)\,(2-2/k)^{N/2}
+  \;=\;\poly(N,M,k)\,2^{s_kN}.
+\]
+The fixed-budget variant does not need $p'$ in advance; the final error is a constant, removed by a
+constant number of repetitions. The algorithm is one-sided because the output is a verified
+assignment.
+
+\paragraph{Online control cost, tree traversal, and uniformity.}
+The width-reduction tree is deterministic and is traversed depth first with an explicit stack of
+depth at most $m+q$; the tree is never materialized. The total classical work decomposes as
+\[
+  T_{\mathrm{total}}\;\le\;T_{\mathrm{tree}}+\sum_{\text{leaves}}T_{\mathrm{leaf}}
+  +T_{\mathrm{verify}},
+\]
+and every term is absorbed by the bound of Lemma~\ref{lem:composition}:
+(i) each node is constructed in $\poly(n,m)$ time and the number of nodes is at most twice the
+number of leaves, which is at most $\Sigma$ (Lemma~\ref{lem:composition}); hence
+$T_{\mathrm{tree}}\le\poly(n,m)\,\Sigma$;
+(ii) $\sum_{\text{leaves}}T_{\mathrm{leaf}}\le\Sigma$ by definition of $\Sigma$;
+(iii) verifying a candidate assignment costs $O(L)\le\poly(n,m)$ per leaf, again
+$\poly(n,m)\cdot\#\text{leaves}\le\poly(n,m)\,\Sigma$.
+Thus $T_{\mathrm{total}}\le\poly(n,M,k)\,2^{sn+4M/2^{sk}}$, with no additional exponential factor.
+For uniformity, the algorithm is a uniform quantum algorithm in the classical-control model: a
+deterministic classical machine whose running time is polynomial in the total number of quantum gates
+it applies, with quantum subroutines from uniform families whose descriptions are generated in time
+polynomial in their size; equivalently the circuit family is $\mathsf{P}$-uniform with respect to
+the circuit size $\poly(T_{\mathrm{total}})$ (not with respect to $L$). We do not claim that a
+circuit of size $2^{\Omega(n)}$ can be generated in time $\poly(L)$.
+The classical control uses $O(n+m+\poly(N,M,k))$ bits and the current quantum subroutine uses
+$\poly(N,M,k)$ qubits, sequentially reused, so the space is polynomial.
+
+\subsection{Arithmetic estimates}
+
+\begin{lemma}\label{lem:estimates}
+For every integer $k\ge3$:
+\begin{enumerate}
+\item[\rm(i)] $\displaystyle \frac12-\frac{1}{2k\ln2}\;\ge\;s_k=\frac12\log_2\Bigl(2-\frac2k\Bigr)
+\;\ge\;\frac12-\frac{1}{2(k-1)\ln2}$;
+\item[\rm(ii)] $\displaystyle \Bigl(2-\frac2k\Bigr)^{k/2}\;\ge\;2^{k/2-1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Write $s_k=\frac12-\frac12\log_2\frac{k}{k-1}$ and put $u=1/(k-1)$. The bounds
+$u/(1+u)\le\ln(1+u)\le u$ give $1/k\le\ln\frac{k}{k-1}\le1/(k-1)$; dividing by $\ln2$
+and substituting yields both inequalities.
+(ii) We have $(1-1/k)^{k/2}=\sqrt{(1-1/k)^k}$, and $h(k)=(1-1/k)^k$ is increasing for $k\ge2$
+because $\frac{d}{dk}\ln h(k)=-\ln(1+\frac1{k-1})+\frac1{k-1}\ge0$, with $h(2)=1/4$; hence
+$h(k)\ge1/4$ and $(1-1/k)^{k/2}\ge1/2$. Therefore $(2-2/k)^{k/2}=2^{k/2}(1-1/k)^{k/2}\ge2^{k/2-1}$.
+\end{proof}
+
+\begin{remark}[The two inequalities were used in the wrong direction in an earlier version]
+An earlier version of this note used $s_k\le\frac12-\frac{1}{2(k-1)\ln2}$ (which is false: for
+$k=3$ the left side is $\approx0.20752$ and the right side $\approx0.13933$) and the parameter
+choice $k=2L_0+40$ (which makes the overhead term dominate the saving for extremely large
+$\D$, numerically for $\log_2\D\gtrsim47255$). Both are corrected here (Lemma~\ref{lem:estimates}
+and the choice of $k$ below). We record the correction because it was found by an independent
+audit; the statement of Theorem~\ref{thm:main} is unaffected.
+\end{remark}
+
+\subsection{Proof of Theorem~\ref{thm:main}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The cases $n=0$ and $m=0$ are trivial. Put
+\[
+  L_0=\lceil\log_2(\D+2)\rceil,\qquad A=\lceil\log_2(L_0+1)\rceil,\qquad k=2L_0+20+2A.
+\]
+Since $\D\ge2$, we have $L_0\ge2$, $A\ge2$ and $k\ge28$, and since $L_0+1\le2^{L_0}$ for
+$L_0\ge1$, we have $A\le L_0$, hence $k\le4L_0+22$.
+
+\emph{Step 1: the clause-count parameter.} Let $M=\max\{m,\lceil n/k\rceil\}$. If $m\ge n/k$ then
+$M=m\le\D n$; otherwise $M=\lceil n/k\rceil\le n/k+1\le2n\le\D n$ (using $k\ge28$, $\D\ge2$).
+Hence $\max\{m,\lceil n/k\rceil\}=M\le\D n$, so Lemma~\ref{lem:composition} applies to the given
+formula $F$ with this $M$; no padding or duplication of clauses is needed.
+
+\emph{Step 2: composition.} By Corollary~\ref{cor:qksat} and Lemma~\ref{lem:composition} with
+$s=s_k$ and this $M$,
+\[
+  T\le\poly(n,M,k)\cdot2^{\,s_k\,n+4M/2^{s_kk}}.
+\]
+The polynomial factor is handled in Remark~\ref{rem:encoding}: its degree in $(n,M,k)$ is an
+absolute constant $d$, so it is absorbed by the (small) margin between the exponent proved below
+and the exponent claimed in the statement.
+
+\emph{Step 3: overhead.} By Lemma~\ref{lem:estimates}(ii), $2^{s_kk}\ge2^{k/2-1}$, hence
+$4M/2^{s_kk}\le8M/2^{k/2}$. Moreover
+$2^{k/2}=2^{L_0+10+A}\ge2^{L_0}\,2^{10}(L_0+1)\ge(\D+2)\cdot1024\cdot(L_0+1)>\D\cdot1024(L_0+1)$.
+With $M\le\D n$, this gives
+\[
+  \frac{4M}{2^{s_kk}}\;\le\;\frac{n}{128(L_0+1)}.
+\]
+
+\emph{Step 4: main term.} By Lemma~\ref{lem:estimates}(i), $s_k\le\frac12-\frac{1}{2k\ln2}$;
+with $k\le4L_0+22$ and $L_0\ge2$,
+$2k\ln2\le2(4L_0+22)(0.69315)=5.545L_0+30.50\le20.8L_0$, hence
+$s_k\le\frac12-\frac{1}{20.8L_0}$.
+
+\emph{Step 5: combine.} Before absorbing the polynomial factor,
+\[
+  T\;\le\;c_0\,(nMk)^d\,2^{\,n\left(\frac12-\frac{1}{20.8L_0}+\frac{1}{128(L_0+1)}\right)}
+  \;\le\;c_0\,(nMk)^d\,2^{\,n\left(\frac12-\frac{0.04026}{L_0}\right)},
+\]
+using $\frac{1}{128(L_0+1)}\le\frac{1}{128L_0}$ and
+$\frac1{20.8}-\frac1{128}=0.040264\ldots\ge0.04026$. Here $c_0$ is the absolute constant of
+Fact~\ref{fact:schoening} and $d$ is the absolute degree of the polynomial overhead (Remark~\ref{rem:encoding}).
+
+\emph{Step 6: compare with the claimed exponent.} Put $x=\log_2(m/n+2)\ge1$ and
+$\sigma=1/(64x)$. If $m/n\ge2$ then $\D=m/n$, $x=\log_2(\D+2)$ and $L_0=\lceil x\rceil\le x+1\le2x$
+for $x\ge1$; the inequality $0.04026(L_0-1)\ge L_0/64$ is equivalent to
+$L_0\ge0.04026/(0.04026-0.015625)\approx1.634$ and hence holds, so
+$0.04026/L_0\ge1/(64(L_0-1))\ge1/(64x)=\sigma$. If $m/n<2$ then $\D=2$, $L_0=2$, and the
+saving is $0.04026/2=0.02013>1/64\ge\sigma$ because $x\ge1$. In both cases the exponent proved
+exceeds $1/2-\sigma$ by at least $0.0045/x$ (Remark~\ref{rem:encoding}), and by that remark the
+factor $c_0(nMk)^d$ is absorbed, giving $T\le\poly(L)2^{n(1/2-1/(64\log_2(m/n+2)))}$. \end{proof}
+
+\begin{remark}[Input encoding and absorption of the polynomial factor]\label{rem:encoding}
+The proof of Theorem~\ref{thm:main} yields a bound of the form
+\[
+  T\;\le\;c_0\,(nMk)^d\,2^{\,n(1/2-\rho)},\qquad \rho=\frac{0.04026}{L_0},\qquad L_0=\lceil\log_2(\D+2)\rceil\ge2,
+\]
+with $M=\max\{m,\lceil n/k\rceil\}\le\D n$, where $c_0$ is an absolute constant and $d$ an absolute
+degree (from the concrete overheads of Facts~\ref{fact:schoening} and~\ref{fact:amp}, the seed
+length of Section~\ref{sec:implementation}, the reversible simulation, the leaf-error repetitions
+and the node construction, one may take for instance $d=12$; any absolute bound suffices). The claim to be proved is
+$T\le\poly(L)\,2^{\,n(1/2-\sigma)}$ with $\sigma=1/(64x)$ and $x=\log_2(m/n+2)\ge1$. Put
+$\mu=\rho-\sigma$.
+
+\emph{The margin.} We claim $\mu\ge0.0045/x$. If $m/n<2$ then $\D=2$, $L_0=2$,
+$\rho=0.04026/2=0.02013$ and $\sigma\le1/64=0.015625$, so $\mu\ge0.004505\ge0.0045/x$. If
+$m/n\ge2$ then $x=\log_2(\D+2)$, $L_0=\lceil x\rceil\le2x$ (as $x\ge1$), hence
+$\rho\ge0.04026/(2x)$ and $\mu\ge(0.02013-0.015625)/x=0.004505/x$. In both cases
+$\mu\ge0.0045/x$.
+
+\emph{Absorption.} It remains to show $c_0(nMk)^d\le\poly(L)\,2^{\mu n}$.
+If $n\le L$, then $m\le L$, $M=\max\{m,\lceil n/k\rceil\}\le L$, and
+$k\le4L_0+22\le4\log_2(m+2)+26\le4\log_2(L+2)+26$; hence $(nMk)^d\le\poly(L)$ and the
+polynomial $\poly$ (whose coefficients may depend on the absolute constants
+$c_0,d$) absorbs the factor without using the margin.
+If $n>L$, then $m\le L<n$, $M\le\max\{L,n\}\le n$, and
+$k\le4\log_2(m+2)+26\le4\log_2(n+2)+26$; also
+$x\le\log_2(m+2)\le\log_2(L+2)<\log_2(n+2)$, so $\mu n\ge0.0045\,n/\log_2(n+2)$. Thus
+\[
+  \log_2\bigl[c_0(nMk)^d\bigr]
+  \;\le\;\log_2c_0+d\bigl(2\log_2 n+\log_2(4\log_2(n+2)+26)\bigr).
+\]
+For large $n$ the left-hand side is $O(d\log_2n)$ while $0.0045\,n/\log_2(n+2)$ grows linearly.
+More precisely, define
+\[
+  \Phi(n):=\frac{0.0045\,n}{\log_2(n+2)}-\log_2c_0-d\bigl(2\log_2n+\log_2(4\log_2(n+2)+26)\bigr).
+\]
+Then $\Phi(n)\to\infty$, and $\Phi$ is eventually increasing, because
+$\Phi(n+1)-\Phi(n)\sim0.0045/\log_2n-O(d/n)>0$ for large $n$. Hence there is an absolute constant
+$N_0=N_0(c_0,d)$, depending only on the absolute constants $c_0$ and $d$, such that $\Phi(n)>0$ for
+all $n\ge N_0$. This proves $c_0(nMk)^d\le2^{\mu n}$ for $n\ge N_0$; no numerical value of $N_0$ is
+needed (the argument is effective; for instance, if one fixes $c_0\le1$ and $d\le10$, direct
+evaluation at $n=10^9$ and monotonicity thereafter give $N_0=10^9$; for $d=12$ the left-hand side at
+$n=10^9$ is at most $\log_2c_0+12\cdot67\le\log_2c_0+804$, still far below $1.5\cdot10^5$).
+For $n<N_0$ the case $n>L$ implies $L<n<N_0$, so $L$ is bounded by the absolute constant $N_0$ and
+$(nMk)^d$ is bounded by a constant depending only on $N_0,c_0,d$, which is again absorbed by the
+constant coefficient of $\poly(L)$. This proves the existence of the polynomial $\poly(L)$; it is
+not asserted that $\poly(L)=\poly(n,m)$.
+Declared but unused variables may be deleted at the start; this only decreases $n$ and does not
+change satisfiability, and the bound is monotone in $n$, so the theorem holds for either encoding
+convention.
+\end{remark}
+
+\section{Consequences, comparison, and a restricted barrier}\label{sec:consequences}
+
+\subsection{The \QSETH{} language: a corrected analysis}
+
+Let us define the two statements precisely. For a class $\mathcal{C}$ of formulas, say that an
+algorithm $A$ \emph{achieves} $\delta>0$ on $\mathcal{C}$ if for every $F\in\mathcal{C}$ with $n$
+variables and $m$ clauses, $T_A(F)\le O(2^{(1/2)(1-\delta)n}m^{O(1)})$. Let $\mathcal{C}_\D$ be the
+class of formulas with $m\le\D n$.
+\begin{itemize}
+\item Basic \QSETH{}: for every $\delta>0$ no algorithm achieves $\delta$ on \emph{all} CNF formulas.
+\item $\QSETH_\D$: for every $\delta>0$ no algorithm achieves $\delta$ on $\mathcal{C}_\D$.
+\end{itemize}
+The correct logical relation is $\QSETH_\D\Rightarrow\QSETH$: an algorithm that achieves $\delta$ on
+all formulas also achieves it on $\mathcal{C}_\D$, so the negation of \QSETH{} implies the negation
+of $\QSETH_\D$. The converse implication fails: an algorithm that works only on $\mathcal{C}_\D$
+does not give an algorithm for all formulas. (An earlier version of this note asserted the
+opposite implication; that was an error, corrected here.)
+
+The following lemma checks that our explicit bound, which is stated with $\poly(L)$, really
+satisfies the definitional format of $\QSETH_\D$, which uses $2^{(1/2)(1-\delta)n}m^{O(1)}$.
+
+\begin{lemma}[From an explicit bound to the \QSETH{} format]\label{lem:conversion}
+Let $\D\ge2$ and $\eps\in(0,1/2)$. Suppose that for every CNF $F$ with $m\le\D n$ there is a
+bounded-error one-sided quantum algorithm with time
+$T(F)\le\poly(L)\,2^{(1/2-\eps)n}$. Then there is $\delta=\eps/2>0$ such that for every such $F$,
+\[
+  T(F)\;\le\;2^{(1/2)(1-\delta)n}\,m^{O(1)};
+\]
+consequently $\QSETH_\D$ is false.
+\end{lemma}
+
+\begin{proof}
+Throughout, $m$ is the number of clauses in the given input (Section~\ref{sec:prelim}).
+
+\emph{Degenerate cases.}
+If $m=0$ there are no clauses and the formula is trivially satisfiable; it is decided in $O(1)$ time,
+and $T\le2^{(1/2)(1-\delta)n}$ for all $n$.
+If $m=1$ the formula is a single clause. If the clause is empty, the formula is unsatisfiable; if it
+is non-empty, set any one of its literals true (the formula may also be a tautology, which is
+detected in $O(\log n)$ time). In either case the algorithm just reads the clause and outputs the
+answer, so $T=O(L)$. Here $L=O(n\log n+\log n)$ because the single clause has at most $n$ literals.
+For $n\ge N_2(\delta)$ (an absolute constant, since $1/2-\delta>0$) we have
+$O(n\log n)\le2^{(1/2)(1-\delta)n}$, so $T\le2^{(1/2)(1-\delta)n}m^{O(1)}$ since $m=1$; for
+$n<N_2$ the running time is bounded by the absolute constant $O(N_2\log N_2)$ and is absorbed by the
+constant in $m^{O(1)}$. (Note: $O(L)\le m^{O(1)}$ would be false for $m=1$; the exponential factor,
+not $m^{O(1)}$, absorbs $O(L)$.)
+If $n=0$ there are no variables; each clause is empty or absent, satisfiability is decided by scanning
+the clauses in $O(L)$ time, and the same argument as for $m\le1$ applies ($m^{O(1)}$ is $m^{O(1)}$ and
+the constant is absorbed).
+If $n=1$ and $m\ge2$: every clause is a subset of $\{x,\neg x\}$; satisfiability is decided in $O(L)$
+time by checking whether both the empty clause and the complementary unit pair occur. Here
+$L\le O(m\log m)\le\poly(m)$ (each clause has at most one literal), so $T\le m^{O(1)}\le
+2^{(1/2)(1-\delta)n}m^{O(1)}$ because $n=1$ and the exponential factor is a constant $\ge1$.
+
+\emph{General case $n\ge2$, $m\ge2$.} The input length satisfies $L\le(n+m)^3$: each of the $m$
+clauses has at most $n$ literals, each literal needs $O(\log n)$ bits, and $n,m$ are written in
+binary, so $L=O(1+\log n+\log m+mn\log n)$ and $mn\log n\le mn^2\le(n+m)^3$ (if $m\ge n$ then
+$mn^2\le m^3$; if $m<n$ then $mn^2<n^3$). Hence
+$\poly(L)\le C(n+m)^{3c}\le C\,2^{3c}n^{3c}m^{3c}$ for absolute constants $C,c$, where we used
+$n+m\le2nm$. Choose $N_1=N_1(\eps,c)$ with $n^{3c}\le2^{(\eps/4)n}$ for all $n\ge N_1$. For
+$n\ge N_1$,
+\[
+  T(F)\;\le\;C\,2^{3c}m^{3c}\,2^{(1/2-\eps+\eps/4)n}
+  \;=\;m^{O(1)}\,2^{(1/2)(1-\eps/2)n}.
+\]
+For $n<N_1$ and $m\ge2$, the pair $(n,m)$ ranges over a finite set because $m\le\D n$ and $\D$ is
+fixed; hence $L$ and $T(F)$ are bounded by a constant depending only on $\D,N_1,\eps$ (not on the
+input), and enlarging the constant in $m^{O(1)}$ absorbs it. Thus $\delta=\eps/2$ works and
+$\QSETH_\D$ is false.
+\end{proof}
+
+By Corollary~\ref{cor:bounded} (with $\eps=\eps_\D$) and Lemma~\ref{lem:conversion},
+$\QSETH_\D$ is \emph{false} for every fixed $\D\ge2$.
+Consequently:
+\begin{enumerate}
+\item no fixed-density class can be used to establish \QSETH{}: any argument that derives \QSETH{}
+from hardness of some $\mathcal{C}_\D$ has a false premise;
+\item the content of \QSETH{}, if true, is the \emph{uniformity across densities}: a single
+algorithm achieving a fixed $\delta$ for all formulas, in particular for formulas whose density
+grows with $n$. This is the only reading under which the conjecture is not already refuted on every
+bounded-density class.
+\end{enumerate}
+These are logical restatements, not new lower bounds. We emphasise that this discussion does not
+refute basic \QSETH: the saving of Theorem~\ref{thm:main} tends to zero as $m/n\to\infty$.
+
+\subsection{Quantitative comparison with the prior bound}\label{sec:comparison}
+
+Under the self-consistent reading of \citep[Section~7]{DKW06} (see Section~\ref{sec:prior}), the
+prior work gives
+\[
+  T_Q^{\mathrm{prior}}=2^{\,(n/2)(1-1/\alpha)},\qquad \alpha=\ln(m/n)+O(\ln\ln m),
+\]
+whereas Theorem~\ref{thm:main} gives $T=2^{\,n(1/2-\varepsilon)}$ with
+$\varepsilon=1/(64\log_2(m/n+2))$. To compare, put $x=\log_2(m/n+2)$ and measure the saving
+relative to Grover's exponent $n/2$: the prior saving is $\eta_{\mathrm{prior}}=1/\alpha$, and ours
+is
+\[
+  \eta_{\mathrm{ours}}\;=\;2\varepsilon\;=\;\frac{1}{32x}
+  \;=\;\frac{\ln2}{32\ln(m/n+2)}\;\approx\;\frac{0.02166}{\ln(m/n+2)}.
+\]
+(An earlier version of this note stated $2\varepsilon\approx0.0108/\ln(m/n)$, which is off by a
+factor of two; the ratio conclusion below is unaffected, but the intermediate expression was wrong.)
+Since $\alpha=\ln(m/n)+O(\ln\ln m)=\ln2\cdot x+O(\ln\ln m)$, we get
+\[
+  \frac{\eta_{\mathrm{prior}}}{\eta_{\mathrm{ours}}}
+  \;=\;\frac{32x}{\alpha}
+  \;=\;\frac{32}{\ln2}\cdot\frac{x}{x+O(\ln\ln m)}.
+\]
+The factor $32/\ln2\approx46.2$ is attained when $\ln(m/n)\gg\ln\ln m$. In particular this holds
+in the polynomial-density regime $m/n=n^{\Theta(1)}$: there
+$x=\log_2(m/n+2)=\Theta(\log n)$ and
+$\alpha=\ln(m/n)+O(\ln\ln m)=(1+o(1))\ln(m/n)=\Theta(\log n)$ because
+$\ln\ln m=o(\log n)$; moreover $x/\alpha\to1/\ln2$, so the ratio tends to $32/\ln2$. (An earlier
+version wrote $\ln x=\Theta(\log n)$, which is a typo for $x=\Theta(\log n)$.)
+
+The figure $46$ is an asymptotic ratio in the regime $\ln(m/n)\gg\ln\ln m$, not a uniform statement
+for all densities. At fixed density $\Delta=m/n=\Theta(1)$ we have $x=\log_2(\Delta+2)=\Theta(1)$,
+but the printed prior formula contains the term $O(\ln\ln m)$, which grows with $m$; as printed, it
+therefore does not by itself yield a fixed saving at fixed density. If one adopts the natural reading
+in which that term is a bounded lower-order correction for fixed $\Delta$ (an interpretation which is
+not explicitly stated in the prior paper), then both bounds have a fixed saving and the ratio is
+$(32\log_2(\Delta+2))/(\ln\Delta+O(1))$, which is of the same order but not necessarily close to
+$46$ for small $\Delta$. Under the literal reading the prior saving degenerates and the comparison is
+not meaningful. In the regime $\ln(m/n)\gg\ln\ln m$ (in particular for polynomial density with
+$m/n=n^{\Theta(1)}$) the prior bound is stronger than ours by the factor above; at fixed density,
+under the natural reading, the two bounds are of the same order with a ratio depending on $\Delta$
+and on the unspecified constant in the lower-order term. We claim no regime in which
+Theorem~\ref{thm:main} is stronger. (The only apparent exception, fixed density under the literal
+reading, is an artifact of the typography of the prior formula, not a mathematical advantage; see
+Section~\ref{sec:prior}.)
+
+\subsection{A restricted barrier}
+
+\begin{proposition}[Barrier for Sch\"oning-type width-reduction solvers]\label{prop:barrier}
+Consider algorithms obtained from the width-reduction route with a quantum $k$-SAT solver whose
+exponent $s_k$ satisfies
+\[
+  s_k\;\ge\;\frac12-\frac{1}{2(k-1)\ln2}\qquad(k\ge3).
+\]
+Fix $\sigma>0$ and $\D\ge2$. If the route, with parameters $k=k(\D)$, achieves saving at least
+$\sigma$ on all formulas with $m\le\D n$, then
+\begin{enumerate}
+\item[\rm(i)] necessarily $\sigma<\frac{1}{4\ln2}$; if $\sigma\ge\frac{1}{4\ln2}$, no density
+admits such a saving;
+\item[\rm(ii)] if $0<\sigma<\frac{1}{4\ln2}$, then
+\[
+  k(\D)\;\le\;K_\sigma:=\frac{1}{2\sigma\ln2}+1,
+  \qquad
+  \D\;\le\;2^{K_\sigma/2}\cdot\frac{\frac{1}{4\ln2}-\sigma}{4}.
+\]
+\end{enumerate}
+In particular, for every fixed $\sigma$ the paradigm covers only a bounded range of densities.
+\end{proposition}
+
+\begin{proof}
+Since $\D$ may be non-integer, apply the hypothesis to the integer $m=\lfloor\D n\rfloor$ and let
+$n\to\infty$; as $m/n\to\D$, the saving
+$\frac12-s_k-4(m/n)/2^{s_kk}\ge\sigma$ passes to the limit
+$\frac12-s_k-4\D/2^{s_kk}\ge\sigma$. For an input of density $\D$ (formally $m=\D n$) the
+exponent of the route is
+$E(k,\D)=s_k+4\D/2^{s_kk}$, so the saving is
+$\Sigma(k,\D)=\frac12-s_k-4\D/2^{s_kk}\ge\sigma$.
+(a) This gives $\frac12-s_k\ge\sigma$.
+(b) By the assumed lower bound on $s_k$,
+$\sigma\le\frac12-s_k\le\frac{1}{2(k-1)\ln2}$, hence $k-1\le\frac{1}{2\sigma\ln2}$ and
+$k\le K_\sigma$. Since $k\ge3$, we have $\frac{1}{2(k-1)\ln2}\le\frac{1}{4\ln2}$; the strict
+inequality $4\D/2^{s_kk}>0$ then gives $\sigma<\frac12-s_k\le\frac{1}{4\ln2}$, and for
+$\sigma\ge\frac{1}{4\ln2}$ there is no solution at all.
+(c) Moreover $4\D/2^{s_kk}\le\frac12-s_k-\sigma\le\frac{1}{4\ln2}-\sigma$, and since $s_k\le1/2$ we
+have $2^{s_kk}\le2^{k/2}$, so $4\D/2^{k/2}\le\frac{1}{4\ln2}-\sigma$. Therefore
+$\D\le2^{k/2}\cdot\frac{1/(4\ln2)-\sigma}{4}\le2^{K_\sigma/2}\cdot\frac{1/(4\ln2)-\sigma}{4}$
+when $\sigma<\frac{1}{4\ln2}$, and the displayed bound follows. \end{proof}
+
+\begin{remark}[Scope of the barrier]
+The hypothesis $s_k\ge\frac12-\frac{1}{2(k-1)\ln2}$ is satisfied by the Sch\"oning-amplified solver
+used here (Lemma~\ref{lem:estimates}(i)), but it is \emph{not} a universal lower bound on quantum
+$k$-SAT exponents: better solvers may exist, and Proposition~\ref{prop:barrier} says nothing about
+them. In particular, the proposition must not be read as a barrier for arbitrary quantum algorithms
+or for general \CNFSAT{} algorithms. An earlier version of this note stated the proposition without
+this restriction; that was an error.
+The barrier of \citep{DKW05} (``Grover-based'' algorithms: $T=O(T_Q^2)$ and $T_Q=\Omega(\sqrt T)$)
+is different: it restricts the algorithm class rather than the solver exponent.
+\end{remark}
+
+\section{Limitations and discussion}\label{sec:discussion}
+
+\paragraph{What is and is not new.}
+The density-dependent quantum bound for general \CNFSAT{} is due to \citet{DKW05,DKW06}; the width
+reduction is due to \citet{Schuler05,CIP06}; the amplitude amplification of Sch\"oning's algorithm
+is due to \citet{Ambainis04,DKW05}. None of these is original here. What is original in this note
+is expository: a self-contained derivation with (i) an explicit constant, deliberately weaker than
+the prior bound; (ii) complete accounting of the polynomial overhead, input encoding, uniformity of
+the quantum circuit family, and one-sided error; (iii) a formal conversion lemma for the \QSETH{}
+format; (iv) a restricted, conditional barrier. Items (iii) and (iv) are elementary; items (i)--(ii)
+are technical completeness, not new mathematics. In particular, the fixed-density statement of
+Corollary~\ref{cor:bounded} is a reformulation of consequences that follow from the prior line of
+work (subject to the reading of the prior formulas discussed in Section~\ref{sec:comparison}), and
+we do not claim it as a new mathematical result.
+
+\paragraph{Why present a weaker bound?}
+The reduction route makes explicit the trade-off between the solver exponent and the density, and
+the accounting of errors, uniformity and encoding may be useful to readers who want a
+self-contained verification of the prior result's asymptotic form. The constant $1/64$ is not
+optimised; a better constant can be obtained by optimising the parameters, but even the optimal
+constant in this route would not match the $1/(2\ln(m/n))$ of \citep{DKW05,DKW06} without amplifying the whole classical algorithm rather than solving leaves sequentially.
+
+\paragraph{Limitations.}
+The two external ingredients (Sch\"oning's theorem and the \citet{CIP06} reduction) are used as
+black boxes. This note does not prove or refute basic \QSETH; it does not give lower bounds for
+general quantum $k$-SAT; it does not prove a barrier for arbitrary quantum algorithms (the barrier
+is conditional on the solver exponent); it establishes no advantage on quantum hardware; and it does
+not improve the polynomial-density asymptotic exponent of \citet{DKW05,DKW06} (Theorem~\ref{thm:main}
+is weaker there).
+
+\paragraph{Open questions.}
+(i) Is there a fully explicit version of the prior bound, with constants matching
+$1/(2\ln(m/n))$? (ii) Can the fixed-density statement be given a theorem-level form that does not
+depend on the reading of the prior formulas? (iii) Does the restricted barrier admit a version that
+covers a natural class of non-Sch\"oning quantum $k$-SAT solvers?
+
+\section{Conclusion}\label{sec:conclusion}
+We re-derived, by an independent and fully explicit route, a weaker version of the
+density-dependent quantum bound for \CNFSAT{} due to Dantsin, Kreinovich and Wolpert, and we
+recorded the correct logical relation between \QSETH{} and its fixed-density restrictions,
+correcting two claims of an earlier version. The main asymptotic result is not new, and the
+note should be read as an expository contribution.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

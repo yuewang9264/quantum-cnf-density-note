@@ -1,0 +1,19 @@
+# Build artifacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.xdv
+*.synctex.gz
+build-artifacts/
+rendering-checks/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor temp
+*~
+*.swp
