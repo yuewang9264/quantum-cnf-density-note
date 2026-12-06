@@ -38,7 +38,6 @@ The manuscript states this explicitly throughout.
 | `audit/contribution-and-novelty-statement.md` | honest contribution statement |
 | `audit/response-to-potential-reviewers.md` | pre-emptive responses to likely objections |
 | `audit/submission-checklist.md` | venue/format/type checks |
-| `audit/reviews/` | internal simulated reviews and editor decision (not external peer review) |
 
 ## Build
 
@@ -76,8 +75,7 @@ CNF-SAT, with a Note on QSETH at Bounded Density. Preprint, 2026.
 
 ## License
 
-No license has been chosen by the authors yet. Until a license is added, all rights are reserved.
-Suggested options: CC BY 4.0 for the manuscript text, MIT for scripts.
+This work is licensed under a [Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). See [`LICENSE`](LICENSE).
 
 ## Contact
 

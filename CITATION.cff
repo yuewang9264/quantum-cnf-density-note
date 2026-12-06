@@ -4,7 +4,8 @@ title: "An Explicit Re-Derivation of the Density-Dependent Quantum Bound for CNF
 authors:
   - family-names: "Wang"
     given-names: "Yue"
-version: 1.0.0
+version: 1.0.1
+license: CC-BY-4.0
 date-released: "2026-12-06"
 repository-code: "https://github.com/yuewang9264/quantum-cnf-density-note"
 abstract: >-
